@@ -1,0 +1,54 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  password  String?
+  googleId  String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Pet questionnaire responses
+  pets      Pet[]
+  
+  @@map("users")
+}
+
+model Pet {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Basic pet info
+  name        String
+  species     String   // dog, cat, bird, etc.
+  breed       String?
+  age         Int?
+  gender      String?
+  
+  // Questionnaire responses
+  personality String?  // playful, calm, energetic, etc.
+  size        String?  // small, medium, large
+  activity    String?  // low, moderate, high
+  training    String?  // basic, intermediate, advanced
+  health      String?  // excellent, good, fair, needs attention
+  diet        String?  // dry food, wet food, raw, mixed
+  living      String?  // apartment, house with yard, farm, etc.
+  experience  String?  // first-time owner, experienced, professional
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("pets")
+}
