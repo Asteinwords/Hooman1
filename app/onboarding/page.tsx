@@ -13,24 +13,38 @@ import { ArrowLeft } from "lucide-react"
 export default function Onboarding() {
   const [fullName, setFullName] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState("")
   const router = useRouter()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
+    setError("")
 
     if (!fullName.trim()) {
+      setError("Full name is required")
       setIsLoading(false)
       return
     }
 
     try {
-      // Here you could save the user's full name to their profile
-      // For now, we'll just redirect to onboarding2
-      localStorage.setItem("userFullName", fullName)
-      router.push("/onboarding2")
+      const response = await fetch("/api/onboarding/step1", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ fullName }),
+      })
+
+      if (response.ok) {
+        router.push("/onboarding2")
+      } else {
+        const data = await response.json()
+        setError(data.error || "Failed to save full name")
+      }
     } catch (error) {
       console.error("Error saving user data:", error)
+      setError("Something went wrong. Please try again.")
     } finally {
       setIsLoading(false)
     }
@@ -74,6 +88,10 @@ export default function Onboarding() {
                 Tell us your full name so we can greet you in a friendly, personal way.
               </p>
             </div>
+
+            {error && (
+              <div className="text-red-500 text-sm">{error}</div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">

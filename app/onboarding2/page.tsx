@@ -1,36 +1,69 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import Image from "next/image"
 import { ArrowLeft } from "lucide-react"
+import { useSession } from "next-auth/react"
 
 export default function Onboarding2() {
   const [experience, setExperience] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState("")
   const router = useRouter()
+  const { data: session, status } = useSession()
+
+  useEffect(() => {
+    console.log("Session status:", status, "Session data:", session)
+    if (status === "unauthenticated") {
+      console.log("Unauthenticated, redirecting to signin")
+      router.push("/auth/signin")
+    }
+  }, [status, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
+    setError("")
 
     if (!experience.trim()) {
+      setError("Experience level is required")
       setIsLoading(false)
       return
     }
 
     try {
-      // Here you could save the user's experience level to their profile
-      // For now, we'll just redirect to onboarding3
-      localStorage.setItem("userExperience", experience)
-      router.push("/onboarding3")
-    } catch (error) {
+      console.log("Submitting experience:", experience)
+      const response = await fetch("/api/onboarding/step2", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ experience }),
+        credentials: "include",
+      })
+
+      console.log("API response status:", response.status)
+      const data = await response.json()
+      console.log("API response data:", data)
+
+      if (response.ok) {
+        console.log("Navigating to /onboarding3")
+        router.push("/onboarding3")
+        setTimeout(() => {
+          console.log("Fallback navigation triggered")
+          window.location.href = "/onboarding3"
+        }, 100)
+      } else {
+        console.error("API error:", data)
+        setError(data.details || data.error || "Failed to save experience level")
+      }
+    } catch (error: any) {
       console.error("Error saving user data:", error)
+      setError(error.message || "Something went wrong. Please try again.")
     } finally {
       setIsLoading(false)
     }
@@ -40,12 +73,14 @@ export default function Onboarding2() {
     setExperience(selectedExperience)
   }
 
+  if (status === "loading") {
+    return <div>Loading...</div>
+  }
+
   return (
     <div className="min-h-screen flex bg-gray-900">
-      {/* Left Panel - Onboarding Form */}
       <div className="w-full lg:w-1/2 flex items-start justify-start p-8 lg:p-12">
         <div className="w-full max-w-sm space-y-8 mt-8">
-          {/* Hand Logo */}
           <div className="flex items-center space-x-4 mb-8">
             <Image
               src="/handlogo.png"
@@ -55,8 +90,6 @@ export default function Onboarding2() {
               className="object-contain"
             />
           </div>
-
-          {/* Progress Indicator with Back Navigation */}
           <div className="flex items-center mb-8">
             <div className="flex items-center">
               <Link href="/onboarding">
@@ -67,21 +100,19 @@ export default function Onboarding2() {
               <div className="h-px bg-gray-700 w-20"></div>
             </div>
           </div>
-
-          {/* Pet Experience Section */}
           <div className="space-y-6">
             <div className="text-gray-400 text-xs font-medium uppercase tracking-wide">Pet Experience</div>
-
             <div className="space-y-3">
               <h1 className="text-xl font-bold text-white">Have you owned a pet before?</h1>
               <p className="text-gray-400 text-sm leading-relaxed">
                 We'll adjust tips and guidance based your experience level.
               </p>
             </div>
-
+            {error && (
+              <div className="text-red-500 text-sm">{error}</div>
+            )}
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-3">
-                {/* Yes - Experienced Option */}
                 <button
                   type="button"
                   onClick={() => handleExperienceSelect("experienced")}
@@ -94,8 +125,6 @@ export default function Onboarding2() {
                   <div className="font-medium">Yes - Experienced</div>
                   <div className="text-sm opacity-75 mt-1">I have owned pets before and know the basics</div>
                 </button>
-
-                {/* No - First time Option */}
                 <button
                   type="button"
                   onClick={() => handleExperienceSelect("first-time")}
@@ -109,7 +138,6 @@ export default function Onboarding2() {
                   <div className="text-sm opacity-75 mt-1">This will be my first pet</div>
                 </button>
               </div>
-
               <div className="flex justify-end pt-4">
                 <Button
                   type="submit"
@@ -123,8 +151,6 @@ export default function Onboarding2() {
           </div>
         </div>
       </div>
-
-      {/* Right Panel - Image */}
       <div className="hidden lg:flex lg:w-1/2 relative">
         <div className="absolute inset-0 bg-black/20 z-10" />
         <Image
