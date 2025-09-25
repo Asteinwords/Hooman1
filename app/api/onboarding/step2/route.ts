@@ -17,10 +17,11 @@ export async function POST(request: NextRequest) {
 
     const user = await prisma.user.findUnique({
       where: { email: session.user.email },
+      select: { id: true, email: true, name: true, experience: true },
     }).catch((error) => {
       if (error instanceof Prisma.PrismaClientInitializationError) {
         console.error("Database connection error:", error.message);
-        throw new Error("Failed to connect to the database. Please check your database configuration.");
+        throw new Error("Failed to connect to the database.");
       }
       throw error;
     });
@@ -52,10 +53,9 @@ export async function POST(request: NextRequest) {
       throw new Error("Failed to update user experience.");
     }
 
-    // Verify the update
     const updatedUser = await prisma.user.findUnique({
       where: { id: user.id },
-      select: { id: true, email: true, name: true, experience: true },
+      select: { id: true, email: true, name: true, experience: true, petType: true },
     });
     console.log("Updated user:", updatedUser);
 

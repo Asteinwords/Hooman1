@@ -17,6 +17,7 @@ export async function POST(request: NextRequest) {
 
     const user = await prisma.user.findUnique({
       where: { email: session.user.email },
+      select: { id: true, email: true, name: true, petType: true },
     }).catch((error) => {
       if (error instanceof Prisma.PrismaClientInitializationError) {
         console.error("Database connection error:", error.message);
@@ -31,34 +32,44 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const { petType } = await request.json();
-    console.log("Pet type received:", petType);
+    const { petName } = await request.json();
+    console.log("Pet name received:", petName);
 
-    if (!petType) {
-      console.log("Pet type is missing");
-      return NextResponse.json({ error: "Pet type is required" }, { status: 400 });
+    if (!petName) {
+      console.log("Pet name is missing");
+      return NextResponse.json({ error: "Pet name is required" }, { status: 400 });
+    }
+
+    const pet = await prisma.pet.findFirst({
+      where: { userId: user.id, species: user.petType },
+      select: { id: true },
+    });
+
+    if (!pet) {
+      console.log("Pet not found for user:", user.id);
+      return NextResponse.json({ error: "Pet not found" }, { status: 404 });
     }
 
     try {
       await prisma.$transaction([
-        prisma.user.update({
-          where: { id: user.id },
-          data: { petType },
+        prisma.pet.update({
+          where: { id: pet.id },
+          data: { name: petName },
         }),
       ]);
       console.log("Transaction completed successfully");
     } catch (txError) {
       console.error("Transaction error:", txError);
-      throw new Error("Failed to update pet type.");
+      throw new Error("Failed to update pet name.");
     }
 
-    const updatedUser = await prisma.user.findUnique({
-      where: { id: user.id },
-      select: { id: true, email: true, name: true, experience: true, petType: true },
+    const updatedPet = await prisma.pet.findUnique({
+      where: { id: pet.id },
+      select: { id: true, name: true, species: true },
     });
-    console.log("Updated user:", updatedUser);
+    console.log("Updated pet:", updatedPet);
 
-    return NextResponse.json({ message: "Pet type saved successfully", user: updatedUser }, { status: 200 });
+    return NextResponse.json({ message: "Pet name saved successfully", pet: updatedPet }, { status: 200 });
   } catch (error: any) {
     console.error("Onboarding step 4 error:", error);
     return NextResponse.json({ error: "Internal server error", details: error.message }, { status: 500 });

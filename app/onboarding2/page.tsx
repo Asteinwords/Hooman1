@@ -17,10 +17,13 @@ export default function Onboarding2() {
   const { data: session, status } = useSession()
 
   useEffect(() => {
-    console.log("Session status:", status, "Session data:", session)
+    console.log("Onboarding2 session status:", status, "Session data:", session)
     if (status === "unauthenticated") {
       console.log("Unauthenticated, redirecting to signin")
       router.push("/auth/signin")
+      setTimeout(() => {
+        window.location.href = "/auth/signin"
+      }, 100)
     }
   }, [status, router])
 
@@ -56,7 +59,7 @@ export default function Onboarding2() {
         setTimeout(() => {
           console.log("Fallback navigation triggered")
           window.location.href = "/onboarding3"
-        }, 100)
+        }, 500)
       } else {
         console.error("API error:", data)
         setError(data.details || data.error || "Failed to save experience level")

@@ -4,12 +4,15 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import Image from "next/image"
 import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
 
 export default function Onboarding3() {
   const [petType, setPetType] = useState("")
+  const [customPetType, setCustomPetType] = useState("")
+  const [isOtherSelected, setIsOtherSelected] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
   const router = useRouter()
@@ -26,23 +29,33 @@ export default function Onboarding3() {
     }
   }, [status, router])
 
+  const handlePetTypeSelect = (type: string) => {
+    setPetType(type)
+    setIsOtherSelected(type === "other")
+    if (type !== "other") {
+      setCustomPetType("")
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
     setError("")
 
-    if (!petType.trim()) {
+    const finalPetType = petType === "other" ? customPetType.trim() : petType
+
+    if (!finalPetType) {
       setError("Pet type is required")
       setIsLoading(false)
       return
     }
 
     try {
-      console.log("Submitting pet type:", petType)
+      console.log("Submitting pet type:", finalPetType)
       const response = await fetch("/api/onboarding/step3", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ petType }),
+        body: JSON.stringify({ petType: finalPetType }),
         credentials: "include",
       })
 
@@ -67,10 +80,6 @@ export default function Onboarding3() {
     } finally {
       setIsLoading(false)
     }
-  }
-
-  const handlePetTypeSelect = (type: string) => {
-    setPetType(type)
   }
 
   if (status === "loading") {
@@ -103,9 +112,9 @@ export default function Onboarding3() {
           <div className="space-y-6">
             <div className="text-gray-400 text-xs font-medium uppercase tracking-wide">Pet Type</div>
             <div className="space-y-3">
-              <h1 className="text-xl font-bold text-white">What type of pet do you have?</h1>
+              <h1 className="text-xl font-bold text-white">What kind of pet do you have?</h1>
               <p className="text-gray-400 text-sm leading-relaxed">
-                Select your pet type to get personalized recommendations.
+                Select your pet type or specify if it’s something else.
               </p>
             </div>
             {error && (
@@ -137,12 +146,35 @@ export default function Onboarding3() {
                   <div className="font-medium">Cat</div>
                   <div className="text-sm opacity-75 mt-1">Furry feline friend</div>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handlePetTypeSelect("other")}
+                  className={`w-full p-4 rounded-lg border text-left transition-colors ${
+                    petType === "other"
+                      ? "bg-purple-600 border-purple-600 text-white"
+                      : "bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700"
+                  }`}
+                >
+                  <div className="font-medium">Other</div>
+                  <div className="text-sm opacity-75 mt-1">Specify a different pet type</div>
+                </button>
+                {isOtherSelected && (
+                  <div>
+                    <Input
+                      type="text"
+                      placeholder="Enter pet type (e.g., Bird, Rabbit)"
+                      value={customPetType}
+                      onChange={(e) => setCustomPetType(e.target.value)}
+                      className="bg-gray-800 border-gray-700 text-gray-300"
+                    />
+                  </div>
+                )}
               </div>
               <div className="flex justify-end pt-4">
                 <Button
                   type="submit"
                   className="bg-white text-gray-900 hover:bg-gray-200 font-medium px-6 py-2 rounded-full"
-                  disabled={isLoading || !petType}
+                  disabled={isLoading || !petType || (petType === "other" && !customPetType.trim())}
                 >
                   {isLoading ? "Saving..." : "Next"}
                 </Button>
@@ -154,7 +186,7 @@ export default function Onboarding3() {
       <div className="hidden lg:flex lg:w-1/2 relative">
         <div className="absolute inset-0 bg-black/20 z-10" />
         <Image
-          src="/onboardingimg3.png"
+          src="/onboardingimg4.png"
           alt="Pet selection"
           fill
           className="object-cover"
